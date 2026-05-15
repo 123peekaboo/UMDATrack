@@ -195,8 +195,19 @@ class LTRTrainer(BaseTrainer):
                 path_list = pl_box_dict['img_paths'][i].split('/')
 
                 # pl_save_dir = os.path.join(pl_box_dict['save_dir'], 'pseudo_label', path_list[-4], path_list[-2])
-                pl_save_dir = os.path.join('/mnt/ssd3/wzq/UMDATrack', 'pseudo_label', path_list[-4], path_list[-2])    
-                img_id = int(path_list[-1].split('.')[0])
+                pl_save_dir = os.path.join('/home/yang/data/PycharmProjects/huangbulao/UMDATrack', 'pseudo_label', path_list[-4], path_list[-2])    
+                # img_id = int(path_list[-1].split('.')[0])
+
+                filename_without_ext = path_list[-1].split('.')[0]
+                # 判断文件名中是否包含 '+'
+                if '+' in filename_without_ext:
+                    # 处理带序列名的格式：提取加号后的部分
+                    frame_number_str = filename_without_ext.split('+')[-1]
+                else:
+                    # 处理纯数字帧号格式（如 00000001）
+                    frame_number_str = filename_without_ext
+                img_id = int(frame_number_str)
+
                 txt_path = os.path.join(pl_save_dir, 'pl.txt')
                 if not os.path.exists(pl_save_dir):
                     raise FileNotFoundError(f"The {pl_save_dir} does not exist!")
@@ -208,9 +219,12 @@ class LTRTrainer(BaseTrainer):
         # calculate ETA after every epoch
         epoch_time = self.prev_time - self.start_time
         print("Epoch Time: " + str(datetime.timedelta(seconds=epoch_time)))
-        print("Avg Data Time: %.5f" % (self.avg_date_time / self.num_frames * batch_size))
-        print("Avg GPU Trans Time: %.5f" % (self.avg_gpu_trans_time / self.num_frames * batch_size))
-        print("Avg Forward Time: %.5f" % (self.avg_forward_time / self.num_frames * batch_size))
+        if self.num_frames == 0:
+            print("[WARNING] num_frames is 0, skipping Avg Time calculations")
+        else:
+            print("Avg Data Time: %.5f" % (self.avg_date_time / self.num_frames * batch_size))
+            print("Avg GPU Trans Time: %.5f" % (self.avg_gpu_trans_time / self.num_frames * batch_size))
+            print("Avg Forward Time: %.5f" % (self.avg_forward_time / self.num_frames * batch_size))
         if loader.name == 'train_extreme':
             print("produce pl label cost:{:.1f} mins".format((t2 - t1) / 60))
 

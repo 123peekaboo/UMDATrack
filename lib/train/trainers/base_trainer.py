@@ -188,14 +188,24 @@ class BaseTrainer:
                         self.lr_scheduler.step(epoch - 1)
 
                 save_every_epoch = getattr(self.settings, "save_every_epoch", False)
-                save_epochs = [1]
+                # save_epochs = [1]
                 # save_epochs = [1, 10, 20, 30, 40, 50]
                 #or (epoch >= 50 and epoch % 3 == 0)
 
-                if save_every_epoch or (epoch % 20 == 0 and epoch >= 0) or epoch in save_epochs \
-                        or (epoch % 10 == 0 and epoch >= 200) or (epoch % 3 == 0 and epoch >= 230):
+                # if save_every_epoch or (epoch % 20 == 0 and epoch >= 0) or epoch in save_epochs \
+                #         or (epoch % 10 == 0 and epoch >= 200) or (epoch % 3 == 0 and epoch >= 230):
 
-                # if epoch in save_epochs or (epoch >= 50 and epoch % 3 == 0):
+                # # if epoch in save_epochs or (epoch >= 50 and epoch % 3 == 0):
+                #     if self._checkpoint_dir:
+                #         if self.settings.local_rank in [-1, 0]:
+                #             self.save_checkpoint(stage=stage)
+                #             self.save_net_extreme_checkpoint(stage=stage)
+                
+                # 定义你希望保存的所有epoch编号
+                save_epochs = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+
+                # 简洁明确的判断：要么每个epoch都保存，要么在指定列表中的epoch保存
+                if save_every_epoch or epoch in save_epochs:
                     if self._checkpoint_dir:
                         if self.settings.local_rank in [-1, 0]:
                             self.save_checkpoint(stage=stage)
@@ -313,9 +323,9 @@ class BaseTrainer:
 
         if checkpoint is None:
             # Load most recent checkpoint
-            checkpoint_list = sorted(glob.glob('{}/{}/{}_ep*.pth.tar'.format(self._checkpoint_dir,
+            checkpoint_list = sorted(glob.glob('{}/{}/{}*_ep*.pth.tar'.format(self._checkpoint_dir,
                                                                              self.settings.project_path, net_type)))
-            checkpoint_list_extreme = sorted(glob.glob('{}/{}/{}_extreme_ep*.pth.tar'.format(self._checkpoint_dir,
+            checkpoint_list_extreme = sorted(glob.glob('{}/{}/{}_extreme*_ep*.pth.tar'.format(self._checkpoint_dir,
                                                                                              self.settings.project_path,
                                                                                              net_extreme_type)))
 
@@ -327,12 +337,10 @@ class BaseTrainer:
                 print('No matching checkpoint file found')
                 return
 
-            checkpoint_path = '/home/ysy/zr/ostrack_pgn/output/checkpoints/train/UMDATrack/vit_256_ep250_all/UMDATrack_ep0160.pth.tar'
-            checkpoint_path_extreme = '/home/ysy/zr/ostrack_pgn/output/checkpoints/train/UMDATrack/vit_256_ep250_all/UMDATrack_extreme_ep0160.pth.tar'
-
             print("-------------------------------------------")
             print("Loading checkpoint from {}".format(checkpoint_path))
-            print("Loading extreme_checkpoint from {}".format(checkpoint_path_extreme))
+            if checkpoint_list_extreme:
+                print("Loading extreme_checkpoint from {}".format(checkpoint_path_extreme))
             print("-------------------------------------------")
 
 
@@ -354,9 +362,9 @@ class BaseTrainer:
             raise TypeError
 
         # Load network
-        checkpoint_dict = torch.load(checkpoint_path, map_location='cpu')
+        checkpoint_dict = torch.load(checkpoint_path, weights_only=False, map_location='cpu')
         if checkpoint_list_extreme:
-            checkpoint_dict_extreme = torch.load(checkpoint_path_extreme, map_location='cpu')
+            checkpoint_dict_extreme = torch.load(checkpoint_path_extreme, weights_only=False, map_location='cpu')
             net_extreme.load_state_dict(checkpoint_dict_extreme["net"], strict=False)
 
         # assert net_type == checkpoint_dict['net_type'], 'Network is not of correct type.'
@@ -442,7 +450,7 @@ class BaseTrainer:
 
         # Load network
         print("Loading pretrained model from ", checkpoint_path)
-        checkpoint_dict = torch.load(checkpoint_path, map_location='cpu')
+        checkpoint_dict = torch.load(checkpoint_path, weights_only=False, map_location='cpu')
 
         assert net_type == checkpoint_dict['net_type'], 'Network is not of correct type.'
 
